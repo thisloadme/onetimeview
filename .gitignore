@@ -93,6 +93,11 @@ dist
 # Gatsby files
 .cache/
 public
+!/v2/public/
+/v2/public/*
+!/v2/public/brand/
+!/v2/public/brand/logo.png
+!/v2/public/brand/logo_whitebg.png
 
 # Storybook build outputs
 .out

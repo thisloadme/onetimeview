@@ -1,0 +1,274 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MembershipRole {
+  OWNER
+}
+
+enum ContentKind {
+  NOTE
+  SECRET
+}
+
+enum ShareState {
+  ACTIVE
+  REVOKED
+  DESTROYED
+}
+
+enum AbuseCounterKind {
+  GUEST_CREATE
+  PASSWORD_ATTEMPT
+  LOGIN_ATTEMPT
+  EMAIL_TOKEN_REQUEST
+  ABUSE_REPORT
+}
+
+enum AbuseReportCategory {
+  SPAM
+  PHISHING
+  HARASSMENT
+  NON_CONSENSUAL
+  OTHER
+}
+
+enum AbuseReviewAction {
+  DISABLE_SHARE
+  DISMISS_REPORT
+}
+
+enum EmailTokenKind {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+model User {
+  id              String              @id @default(cuid())
+  email           String              @unique
+  passwordHash    String
+  name            String
+  timezone        String?
+  emailVerifiedAt DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  memberships     Membership[]
+  sessions        AuthSession[]
+  emailTokens     EmailToken[]
+  abuseReviews    AbuseReportReview[]
+}
+
+model Workspace {
+  id          String         @id @default(cuid())
+  name        String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  memberships Membership[]
+  content     Content[]
+  shares      ShareLink[]
+  usage       UsageCounter[]
+}
+
+model Membership {
+  userId      String
+  workspaceId String
+  role        MembershipRole @default(OWNER)
+  createdAt   DateTime       @default(now())
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, workspaceId])
+  @@index([workspaceId])
+}
+
+model AuthSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model EmailToken {
+  id        String         @id @default(cuid())
+  userId    String
+  digest    String         @unique
+  kind      EmailTokenKind
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind, createdAt])
+  @@index([expiresAt])
+}
+
+model Content {
+  id          String           @id @default(cuid())
+  workspaceId String
+  kind        ContentKind      @default(NOTE)
+  purgedAt    DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  versions    ContentVersion[]
+  shares      ShareLink[]
+  secret      SecretPayload?
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId, createdAt])
+}
+
+model SecretPayload {
+  id         String     @id @default(cuid())
+  contentId  String     @unique
+  nonce      String
+  ciphertext String
+  createdAt  DateTime   @default(now())
+  content    Content    @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  share      ShareLink? @relation("SecretShare")
+}
+
+model ContentVersion {
+  id        String      @id @default(cuid())
+  contentId String
+  title     String?
+  body      String?
+  createdAt DateTime    @default(now())
+  content   Content     @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  shares    ShareLink[]
+
+  @@unique([id, contentId])
+  @@index([contentId, createdAt])
+}
+
+model AccessPolicy {
+  id            String     @id @default(cuid())
+  maxViews      Int
+  expiresAt     DateTime
+  passwordHash  String?
+  sessionTtlSec Int        @default(600)
+  createdAt     DateTime   @default(now())
+  share         ShareLink?
+}
+
+model ShareLink {
+  id               String          @id @default(cuid())
+  workspaceId      String
+  contentId        String
+  contentVersionId String
+  policyId         String          @unique
+  tokenDigest      String          @unique
+  managementDigest String          @unique
+  secretContentId  String?         @unique
+  state            ShareState      @default(ACTIVE)
+  viewsUsed        Int             @default(0)
+  revokedAt        DateTime?
+  createdAt        DateTime        @default(now())
+  workspace        Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  content          Content         @relation(fields: [contentId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  contentVersion   ContentVersion  @relation(fields: [contentVersionId, contentId], references: [id, contentId], onDelete: Restrict)
+  secretPayload    SecretPayload?  @relation("SecretShare", fields: [secretContentId], references: [contentId], onDelete: Restrict)
+  policy           AccessPolicy    @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  sessions         AccessSession[]
+  events           AccessEvent[]
+  abuseReports     AbuseReport[]
+  publishAttempt   PublishAttempt?
+
+  @@index([workspaceId, createdAt])
+  @@index([state, createdAt])
+}
+
+model PublishAttempt {
+  id            String     @id @default(cuid())
+  scopeDigest   String
+  keyDigest     String
+  requestDigest String
+  shareId       String?    @unique
+  createdAt     DateTime   @default(now())
+  share         ShareLink? @relation(fields: [shareId], references: [id], onDelete: SetNull)
+
+  @@unique([scopeDigest, keyDigest])
+}
+
+model AbuseReport {
+  id        String              @id @default(cuid())
+  shareId   String
+  category  AbuseReportCategory
+  createdAt DateTime            @default(now())
+  share     ShareLink           @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  review    AbuseReportReview?
+
+  @@index([shareId, createdAt])
+}
+
+model AbuseReportReview {
+  id          String            @id @default(cuid())
+  reportId    String            @unique
+  actorUserId String
+  action      AbuseReviewAction
+  createdAt   DateTime          @default(now())
+  report      AbuseReport       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  actor       User              @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([actorUserId, createdAt])
+}
+
+model AccessSession {
+  id             String    @id @default(cuid())
+  shareId        String
+  browserDigest  String
+  idempotencyKey String
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  share          ShareLink @relation(fields: [shareId], references: [id], onDelete: Cascade)
+
+  @@unique([shareId, browserDigest, idempotencyKey])
+  @@index([shareId, expiresAt])
+}
+
+model AccessEvent {
+  id        String    @id @default(cuid())
+  shareId   String
+  type      String
+  createdAt DateTime  @default(now())
+  share     ShareLink @relation(fields: [shareId], references: [id], onDelete: Cascade)
+
+  @@index([shareId, createdAt])
+}
+
+model AbuseCounter {
+  id           String           @id @default(cuid())
+  bucketDigest String
+  kind         AbuseCounterKind
+  periodStart  DateTime
+  count        Int              @default(0)
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([bucketDigest, kind, periodStart])
+  @@index([periodStart])
+}
+
+model UsageCounter {
+  id          String    @id @default(cuid())
+  workspaceId String
+  periodStart DateTime
+  shareCount  Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, periodStart])
+  @@index([periodStart])
+}

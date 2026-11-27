@@ -1,0 +1,55 @@
+name: OneTimeView v2
+
+on:
+  push:
+    paths:
+      - "v2/**"
+      - ".github/workflows/onetimeview-v2.yml"
+  pull_request:
+    paths:
+      - "v2/**"
+      - ".github/workflows/onetimeview-v2.yml"
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: onetimeview_test
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: onetimeview_v2_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U onetimeview_test -d onetimeview_v2_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: v2
+    env:
+      DATABASE_URL: postgresql://onetimeview_test:local-test-only@localhost:5432/onetimeview_v2_test?schema=public
+      OTV_TEST_DATABASE_URL: postgresql://onetimeview_test:local-test-only@localhost:5432/onetimeview_v2_test?schema=public
+      APP_ORIGIN: http://localhost:3001
+      SESSION_SECRET: workflow-secret-at-least-32-bytes-long
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell
+      - run: npm run db:generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:integration
+      - run: npm run test:e2e
+      - run: npm run build
+      - run: docker build -t onetimeview-v2:ci .
+      - run: npm audit --audit-level=high

@@ -1,0 +1,26 @@
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: onetimeview
+      POSTGRES_PASSWORD: local-development-only
+      POSTGRES_DB: onetimeview_v2
+    ports:
+      - '127.0.0.1:5434:5432'
+    volumes:
+      - onetimeview-v2-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U onetimeview -d onetimeview_v2']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  onetimeview-v2-postgres:
