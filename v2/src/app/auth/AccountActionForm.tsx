@@ -87,10 +87,9 @@ export function AccountActionForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="create-page">
+    <main className="create-page account-page">
       <BrandLink />
       <form className="form-card" onSubmit={submit}>
-        <p className="eyebrow">Account</p>
         <h1>{copy[mode].title}</h1>
         <p className="form-intro">{copy[mode].description}</p>
         {mode === 'forgot' && (
@@ -159,7 +158,7 @@ export function AccountActionForm({ mode }: { mode: Mode }) {
                   : 'Verify email'}
           </button>
         )}
-        <p className="field-help">
+        <p className="account-links">
           <Link href="/login">Return to sign in</Link>
         </p>
       </form>

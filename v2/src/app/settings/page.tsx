@@ -33,7 +33,6 @@ export default async function SettingsPage() {
       <section className="dashboard-content">
         <div className="dashboard-title">
           <div>
-            <p className="eyebrow">Your account</p>
             <h1>Account settings</h1>
           </div>
           <ThemeControl />

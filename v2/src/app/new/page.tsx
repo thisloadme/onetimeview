@@ -21,7 +21,7 @@ export default async function NewSharePage() {
             className="button editor-back-link"
             href={user ? '/dashboard' : '/'}
           >
-            {user ? 'Back to dashboard' : 'Home'}
+            {user ? 'Dashboard' : 'Home'}
           </Link>
           <ThemeControl />
         </div>

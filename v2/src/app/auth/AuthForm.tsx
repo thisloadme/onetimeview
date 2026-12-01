@@ -39,17 +39,10 @@ export function AuthForm({ mode }: { mode: 'register' | 'login' }) {
   }
 
   return (
-    <main className="create-page">
+    <main className="create-page account-page">
       <BrandLink />
       <form className="form-card" onSubmit={submit}>
-        <p className="eyebrow">
-          {mode === 'register' ? 'Create an account' : 'Welcome back'}
-        </p>
-        <h1>
-          {mode === 'register'
-            ? 'Keep track of your shares.'
-            : 'Sign in to OneTimeView.'}
-        </h1>
+        <h1>{mode === 'register' ? 'Create an account' : 'Sign in'}</h1>
         <p className="form-intro">
           Your account keeps your shares organized in one private workspace.
         </p>
@@ -111,20 +104,23 @@ export function AuthForm({ mode }: { mode: 'register' | 'login' }) {
               ? 'Create account'
               : 'Sign in'}
         </button>
-        <p className="field-help">
+        <div className="account-links">
           {mode === 'register' ? (
-            <>
+            <div>
               Already have an account? <Link href="/login">Sign in</Link>
-            </>
+            </div>
           ) : (
             <>
-              <Link href="/forgot-password">Forgot password?</Link>
-              {' · '}
-              New to OneTimeView?{' '}
-              <Link href="/register">Create an account</Link>
+              <div>
+                <Link href="/forgot-password">Forgot password?</Link>
+              </div>
+              <div>
+                New to OneTimeView?{' '}
+                <Link href="/register">Create an account</Link>
+              </div>
             </>
           )}
-        </p>
+        </div>
       </form>
     </main>
   )

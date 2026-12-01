@@ -217,7 +217,9 @@ export function Viewer({ token }: { token: string }) {
       <BrandLink />
       <section className="form-card viewer-card" aria-live="polite">
         {loading ? (
-          <p role="status">Checking link…</p>
+          <p className="viewer-loading" role="status">
+            Checking link…
+          </p>
         ) : note ? (
           <article>
             <h1 ref={heading} tabIndex={-1}>
@@ -228,8 +230,11 @@ export function Viewer({ token }: { token: string }) {
             ) : (
               <MarkdownRenderer source={note.body} />
             )}
-            <p className="field-help">
-              Access ends {new Date(note.expiresAt).toLocaleString()}.
+            <p className="field-help access-summary viewer-expiry">
+              Access ends{' '}
+              <time dateTime={note.expiresAt}>
+                {new Date(note.expiresAt).toLocaleString()}
+              </time>
             </p>
             <p className="field-help">
               Copies already made may remain after access ends.
@@ -269,8 +274,7 @@ export function Viewer({ token }: { token: string }) {
           </>
         ) : (
           <>
-            <p className="eyebrow">Private link</p>
-            <h1>Someone shared a private item with you.</h1>
+            <h1>A private item has been shared with you.</h1>
             <p className="form-intro">
               {kind === 'SECRET'
                 ? 'Revealing the secret uses one view. Refreshing this page in the same browser reuses that view.'

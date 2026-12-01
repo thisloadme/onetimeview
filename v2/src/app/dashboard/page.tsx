@@ -32,6 +32,15 @@ const pageSize = 20
 
 type DashboardStatus = (typeof statuses)[number]
 
+const statusLabels: Record<DashboardStatus, string> = {
+  ACTIVE: 'Active',
+  EXHAUSTED: 'Exhausted',
+  EXPIRED: 'Expired',
+  REVOKED: 'Revoked',
+  DELETION_PENDING: 'Deletion pending',
+  UNAVAILABLE: 'Unavailable'
+}
+
 function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '')
 }
@@ -229,7 +238,7 @@ export default async function DashboardPage({
     <main className="dashboard-page">
       <header className="dashboard-header">
         <BrandLink />
-        <div>
+        <div className="dashboard-account">
           <span>{user.name}</span>
           <ThemeControl />
           <Link className="text-link" href="/settings">
@@ -241,10 +250,7 @@ export default async function DashboardPage({
       <section className="dashboard-content">
         {!user.emailVerifiedAt && <VerificationNotice />}
         <div className="dashboard-title">
-          <div>
-            <p className="eyebrow">Your workspace</p>
-            <h1>My shares</h1>
-          </div>
+          <h1>My shares</h1>
           <div className="dashboard-title-actions">
             {isAbuseOperator(user) && (
               <Link className="text-link" href="/admin/reports">
@@ -256,7 +262,10 @@ export default async function DashboardPage({
             </Link>
           </div>
         </div>
-        <section className="usage-summary" aria-labelledby="usage-title">
+        <section
+          className="usage-summary access-summary"
+          aria-labelledby="usage-title"
+        >
           <p id="usage-title">
             <strong>Free plan usage</strong>
             <span>
@@ -270,7 +279,10 @@ export default async function DashboardPage({
             aria-label={`${monthlyUsage.shareCount} of ${FREE_MONTHLY_SHARE_LIMIT} monthly shares used`}
           />
         </section>
-        <section className="dashboard-metrics" aria-label="Share overview">
+        <section
+          className="dashboard-metrics access-summary"
+          aria-label="Share overview"
+        >
           <article>
             <span>Active links</span>
             <strong>{activeShares}</strong>
@@ -324,12 +336,11 @@ export default async function DashboardPage({
               defaultValue={status}
             >
               <option value="">All statuses</option>
-              <option value="ACTIVE">Active</option>
-              <option value="EXHAUSTED">Exhausted</option>
-              <option value="EXPIRED">Expired</option>
-              <option value="REVOKED">Revoked</option>
-              <option value="DELETION_PENDING">Deletion pending</option>
-              <option value="UNAVAILABLE">Unavailable</option>
+              {statuses.map((value) => (
+                <option value={value} key={value}>
+                  {statusLabels[value]}
+                </option>
+              ))}
             </select>
           </div>
           <div>
@@ -416,9 +427,12 @@ export default async function DashboardPage({
                             : share.contentVersion.title || 'Private note'}
                       </Link>
                     </strong>
-                    <p>
-                      {share.status} · {share.viewsUsed} of{' '}
-                      {share.policy.maxViews} views
+                    <p className="access-summary">
+                      <span className="share-status" data-status={share.status}>
+                        {statusLabels[share.status]}
+                      </span>
+                      {' · '}
+                      {share.viewsUsed} of {share.policy.maxViews} views
                     </p>
                     <details className="share-events">
                       <summary>
@@ -446,7 +460,10 @@ export default async function DashboardPage({
                       )}
                     </details>
                   </div>
-                  <time dateTime={share.policy.expiresAt.toISOString()}>
+                  <time
+                    className="access-summary"
+                    dateTime={share.policy.expiresAt.toISOString()}
+                  >
                     Expires{' '}
                     {formatDisplayDate(share.policy.expiresAt, user.timezone)}
                   </time>

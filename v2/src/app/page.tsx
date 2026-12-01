@@ -12,7 +12,6 @@ export default function HomePage() {
       <main id="main">
         <section className="hero" aria-labelledby="hero-title">
           <div>
-            <p className="eyebrow">Private sharing, with an end point</p>
             <h1 id="hero-title">
               Share it.
               <br />
@@ -33,18 +32,33 @@ export default function HomePage() {
           </div>
           <aside className="sample" aria-label="Example link access settings">
             <div className="sample-top">
-              <span>Access settings</span>
+              <span>Example private link</span>
               <span className="sample-status">
                 <span className="sample-dot" aria-hidden="true" />
                 Active
               </span>
             </div>
-            <h2>A private item has been shared</h2>
-            <p>Only people with this link can request access.</p>
-            <div className="sample-policy">
-              <span>3 views</span>
-              <span>Expires in 24 hours</span>
-            </div>
+            <h2>Project handoff</h2>
+            <p>Share a note for the next person on the project.</p>
+            <dl className="sample-policy access-summary">
+              <div>
+                <dt>Views available</dt>
+                <dd>
+                  <span>3</span> views
+                  <span className="sample-views" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>Expires in</dt>
+                <dd>
+                  <span>24</span> hours
+                </dd>
+              </div>
+            </dl>
           </aside>
         </section>
         <section
@@ -73,9 +87,7 @@ export default function HomePage() {
         >
           <header>
             <p className="eyebrow">Use cases</p>
-            <h2 id="use-cases-title">
-              Send information that should not stay open forever.
-            </h2>
+            <h2 id="use-cases-title">When a private link helps</h2>
           </header>
           <div className="detail-columns">
             <article>
@@ -107,7 +119,7 @@ export default function HomePage() {
         >
           <div>
             <p className="eyebrow">Know the limits</p>
-            <h2 id="security-title">Link controls limit future access.</h2>
+            <h2 id="security-title">What link controls protect</h2>
           </div>
           <div>
             <p>
@@ -133,7 +145,7 @@ export default function HomePage() {
         >
           <div>
             <p className="eyebrow">Plans</p>
-            <h2 id="plans-title">Start free. See the limits first.</h2>
+            <h2 id="plans-title">Guest and Free account limits</h2>
           </div>
           <div>
             <p>
@@ -152,7 +164,7 @@ export default function HomePage() {
         >
           <div>
             <p className="eyebrow">Before you share</p>
-            <h2 id="faq-title">What a private link can and cannot do.</h2>
+            <h2 id="faq-title">Views, expiry and copies</h2>
           </div>
           <div>
             <p>
@@ -171,7 +183,7 @@ export default function HomePage() {
           <header>
             <p className="eyebrow">Explore</p>
             <h2 id="capability-links-title">
-              Choose the kind of link you need.
+              Find the right link for your note
             </h2>
           </header>
           <nav className="capability-links" aria-label="Sharing guides">

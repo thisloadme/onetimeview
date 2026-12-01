@@ -27,6 +27,8 @@ type PendingPublishAttempt = {
   decryptionKey: string
 }
 
+const secretPolicy = { maxViews: 1, expiresInHours: 1 }
+
 function encodeBase64Url(bytes: Uint8Array) {
   let binary = ''
   bytes.forEach((byte) => (binary += String.fromCharCode(byte)))
@@ -163,8 +165,7 @@ export function NoteForm() {
             kind: 'SECRET',
             nonce: encodeBase64Url(nonce),
             ciphertext: encodeBase64Url(new Uint8Array(ciphertext)),
-            maxViews: 1,
-            expiresInHours: 1
+            ...secretPolicy
           }
         } else {
           body = {
@@ -241,8 +242,10 @@ export function NoteForm() {
 
   if (created) {
     return (
-      <section className="form-card" aria-labelledby="ready-title">
-        <p className="eyebrow">Link created</p>
+      <section
+        className="form-card create-result"
+        aria-labelledby="ready-title"
+      >
         <h1 id="ready-title">Your private link is ready.</h1>
         <p className="form-intro">
           {created.kind === 'SECRET'
@@ -252,18 +255,20 @@ export function NoteForm() {
         <label className="field-label" htmlFor="share-url">
           Share link
         </label>
-        <input
-          ref={shareUrlRef}
-          id="share-url"
-          className="text-input"
-          readOnly
-          value={created.shareUrl}
-          onFocus={(event) => event.currentTarget.select()}
-          aria-describedby={copyFailed ? 'share-copy-help' : undefined}
-        />
-        <button className="button" type="button" onClick={copyLink}>
-          {copied ? 'Copied' : 'Copy share link'}
-        </button>
+        <div className="copy-link-row">
+          <input
+            ref={shareUrlRef}
+            id="share-url"
+            className="text-input"
+            readOnly
+            value={created.shareUrl}
+            onFocus={(event) => event.currentTarget.select()}
+            aria-describedby={copyFailed ? 'share-copy-help' : undefined}
+          />
+          <button className="button" type="button" onClick={copyLink}>
+            {copied ? 'Copied' : 'Copy share link'}
+          </button>
+        </div>
         {(copied || copyFailed) && (
           <p
             id={copyFailed ? 'share-copy-help' : undefined}
@@ -275,9 +280,12 @@ export function NoteForm() {
               : 'Share link copied.'}
           </p>
         )}
-        <p className="policy-note">
-          Up to {created.maxViews} views · Expires{' '}
-          {new Date(created.expiresAt).toLocaleString()}
+        <p className="policy-note access-summary created-policy">
+          Up to {created.maxViews} {created.maxViews === 1 ? 'view' : 'views'} ·
+          Expires{' '}
+          <time dateTime={created.expiresAt}>
+            {new Date(created.expiresAt).toLocaleString()}
+          </time>
         </p>
         <div className="management-warning">
           <strong>Management link</strong>
@@ -309,7 +317,6 @@ export function NoteForm() {
 
   return (
     <form className="form-card" onSubmit={handleSubmit}>
-      <p className="eyebrow">Private content</p>
       <h1>Create a private link</h1>
       <p className="form-intro">
         Choose how many views are available and when access expires.
@@ -401,7 +408,14 @@ export function NoteForm() {
             : 'Up to 64 KiB. Rich text converts to Markdown. Use Markdown source to preserve syntax outside the visual editor.'}
         </p>
       </div>
-      <div className="create-policy-pane">
+      <section className="create-policy-pane" aria-labelledby="access-settings">
+        <h2 id="access-settings">Access settings</h2>
+        {kind === 'SECRET' && (
+          <p className="policy-note access-summary">
+            {secretPolicy.maxViews} view · Expires in{' '}
+            {secretPolicy.expiresInHours} hour
+          </p>
+        )}
         {kind === 'NOTE' && (
           <div className="settings-row">
             <div>
@@ -494,7 +508,7 @@ export function NoteForm() {
               ? 'Create link'
               : 'Preparing secure session…'}
         </button>
-      </div>
+      </section>
     </form>
   )
 }

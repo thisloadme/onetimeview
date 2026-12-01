@@ -316,7 +316,7 @@ test('guest Note reveals once, resumes, then deletes through its management link
     operatorPage.getByRole('heading', { name: 'Abuse reports' })
   ).toBeVisible()
   const reportCard = operatorPage.locator('.report-card')
-  await expect(reportCard).toContainText('PHISHING')
+  await expect(reportCard).toContainText('Phishing or fraud')
   await expect(reportCard).not.toContainText(body)
   await reportCard.getByRole('button', { name: 'Disable share' }).click()
   await expect(reportCard).toContainText('This blocks future reveals')
@@ -1091,7 +1091,7 @@ test("dashboard login redirects guests and isolates each owner's shares", async 
       const deletedShare = page.locator('.share-row').filter({
         hasText: 'Deleted Note'
       })
-      await expect(deletedShare).toContainText('DELETION_PENDING')
+      await expect(deletedShare).toContainText('Deletion pending')
       await expect(deletedShare).toContainText('0 of 3 views')
 
       const deletion = await pool.query<{ deleted: boolean; purged: boolean }>(

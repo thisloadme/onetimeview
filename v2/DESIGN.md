@@ -26,7 +26,9 @@ The sun and moon button switches between light and dark in public navigation, th
 | danger     | #B42318 | #FF9B95 |
 | focus      | #2457D6 | #91B0FF |
 
-Typography: Inter or system sans, self-host if licensed; monospace system stack for code/token. Scale 12/16, 14/20, 16/24, 18/28, 24/32, 32/40, 48/56 (size/line height px). Body 16, labels 14, metadata 12; headings weight 600–700. Spacing 4,8,12,16,20,24,32,40,48,64,96. Radius 6 inputs, 10 cards, 16 large panels; pill badges. Subtle shadow only on overlays/elevated cards. Icons 16/20/24, consistent outline, text labels for destructive actions.
+Typography uses the system sans stack, with system monospace for code. Body text is 16 px, form labels 14 px and supporting copy 13–14 px. Page headings use weight 600 and the home display uses 500. Align spacing to a 4 px grid. Use 8 px corners for controls and 12 px corners for standard panels. Icon buttons use an 18 px outline and a visible focus ring. Keep status text visible beside semantic color.
+
+The visual direction comes from a private document and its access record. Keep the approved wordmark and blue accent. Use a compact summary with tabular figures where view limits, usage or expiry matter. The homepage shows example policy values in a static preview. The editor gives the access rules their own panel beside the note on desktop and below the editor on smaller screens. The public header uses a disclosure menu at 700 px and below.
 
 ## 3. Responsive layout
 

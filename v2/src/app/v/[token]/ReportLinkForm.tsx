@@ -1,19 +1,12 @@
 'use client'
 
 import { FormEvent, useId, useState } from 'react'
-
-const categories = [
-  ['SPAM', 'Spam or unwanted promotion'],
-  ['PHISHING', 'Phishing or fraud'],
-  ['HARASSMENT', 'Harassment or threats'],
-  ['NON_CONSENSUAL', 'Private content shared without consent'],
-  ['OTHER', 'Another safety concern']
-] as const
+import { reportCategories } from '@/app/components/report-categories'
 
 export function ReportLinkForm({ token }: { token: string }) {
   const categoryId = useId()
   const [category, setCategory] =
-    useState<(typeof categories)[number][0]>('SPAM')
+    useState<(typeof reportCategories)[number][0]>('SPAM')
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState('')
   const [submitted, setSubmitted] = useState(false)
@@ -55,10 +48,12 @@ export function ReportLinkForm({ token }: { token: string }) {
             id={categoryId}
             value={category}
             onChange={(event) =>
-              setCategory(event.target.value as (typeof categories)[number][0])
+              setCategory(
+                event.target.value as (typeof reportCategories)[number][0]
+              )
             }
           >
-            {categories.map(([value, label]) => (
+            {reportCategories.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>

@@ -108,7 +108,9 @@ export function Manager({ token }: { token: string }) {
         <p className="eyebrow">Private management link</p>
         <h1>Manage access</h1>
         {loading ? (
-          <p role="status">Loading share status…</p>
+          <p className="form-intro" role="status">
+            Loading share status…
+          </p>
         ) : error && !share ? (
           <p className="error-message" role="alert">
             {error}
@@ -116,7 +118,7 @@ export function Manager({ token }: { token: string }) {
         ) : (
           share && (
             <>
-              <dl className="status-list">
+              <dl className="status-list access-summary">
                 <div>
                   <dt>Status</dt>
                   <dd>{share.status}</dd>
@@ -129,7 +131,11 @@ export function Manager({ token }: { token: string }) {
                 </div>
                 <div>
                   <dt>Expires</dt>
-                  <dd>{new Date(share.expiresAt).toLocaleString()}</dd>
+                  <dd>
+                    <time dateTime={share.expiresAt}>
+                      {new Date(share.expiresAt).toLocaleString()}
+                    </time>
+                  </dd>
                 </div>
               </dl>
               {['Active', 'Exhausted', 'Expired'].includes(share.status) && (

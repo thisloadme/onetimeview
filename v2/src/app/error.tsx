@@ -10,8 +10,7 @@ export default function ErrorPage({
 }) {
   return (
     <main className="route-fallback" aria-labelledby="error-title">
-      <p className="eyebrow">Page error</p>
-      <h1 id="error-title">We could not load this page.</h1>
+      <h1 id="error-title">We could not load this page</h1>
       <p className="intro">
         Try again. If the problem continues, return to the home page.
       </p>

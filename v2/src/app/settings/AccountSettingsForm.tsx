@@ -109,8 +109,7 @@ export function AccountSettingsForm({
   return (
     <div className="settings-forms">
       <section className="form-card" aria-labelledby="profile-heading">
-        <p className="eyebrow">Profile</p>
-        <h2 id="profile-heading">Your account</h2>
+        <h2 id="profile-heading">Profile</h2>
         <p className="form-intro">
           Sign-in email: <strong>{email}</strong>
         </p>
@@ -149,7 +148,6 @@ export function AccountSettingsForm({
       </section>
 
       <section className="form-card" aria-labelledby="timezone-heading">
-        <p className="eyebrow">Display</p>
         <h2 id="timezone-heading">Timezone</h2>
         <p className="form-intro">
           Use an IANA timezone such as Asia/Jakarta. Leave this blank to use
@@ -190,7 +188,6 @@ export function AccountSettingsForm({
       </section>
 
       <section className="form-card" aria-labelledby="password-heading">
-        <p className="eyebrow">Security</p>
         <h2 id="password-heading">Change password</h2>
         <p className="form-intro">
           Changing your password signs out your other sessions.
@@ -246,7 +243,6 @@ export function AccountSettingsForm({
       </section>
 
       <section className="form-card" aria-labelledby="export-heading">
-        <p className="eyebrow">Your data</p>
         <h2 id="export-heading">Download account data</h2>
         <p className="form-intro" id="export-description">
           Download your profile, workspaces, Notes, share policies, event

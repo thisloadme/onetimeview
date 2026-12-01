@@ -13,8 +13,8 @@ export default function NotFound() {
         <BrandLink />
       </header>
       <main className="route-fallback" aria-labelledby="not-found-title">
-        <p className="eyebrow">404 · Not found</p>
-        <h1 id="not-found-title">This page does not exist.</h1>
+        <p className="eyebrow">404</p>
+        <h1 id="not-found-title">Page not found</h1>
         <p className="intro">Check the address or return to OneTimeView.</p>
         <p className="route-fallback-actions">
           <Link className="button" href="/">
@@ -22,9 +22,6 @@ export default function NotFound() {
           </Link>
         </p>
       </main>
-      <footer className="footer">
-        Copies already received may remain after access ends.
-      </footer>
     </div>
   )
 }

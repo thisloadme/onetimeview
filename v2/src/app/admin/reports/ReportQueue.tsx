@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { reportCategories } from '@/app/components/report-categories'
 
 type Report = {
   id: string
-  category: string
+  category: (typeof reportCategories)[number][0]
   createdAt: string
   share: {
-    state: string
+    state: 'ACTIVE' | 'REVOKED' | 'DESTROYED'
     kind: 'NOTE' | 'SECRET'
     viewsUsed: number
     maxViews: number
@@ -16,6 +17,12 @@ type Report = {
 }
 
 type ReviewAction = 'DISABLE_SHARE' | 'DISMISS_REPORT'
+
+const shareStateLabels: Record<Report['share']['state'], string> = {
+  ACTIVE: 'Active',
+  REVOKED: 'Revoked',
+  DESTROYED: 'Destroyed'
+}
 
 export function ReportQueue() {
   const [reports, setReports] = useState<Report[]>([])
@@ -112,8 +119,7 @@ export function ReportQueue() {
         <p className="eyebrow">Restricted operations</p>
         <h1>Abuse reports</h1>
         <p className="form-intro">
-          Review reports with category and link status only. Note content and
-          recipient details are not shown.
+          Review the reason for each report and the current link status.
         </p>
       </header>
 
@@ -133,7 +139,7 @@ export function ReportQueue() {
       ) : reports.length === 0 ? (
         <section className="form-card" aria-live="polite">
           <h2>No reports waiting for review</h2>
-          <p>New fixed-category reports will appear here.</p>
+          <p>New reports will appear here.</p>
         </section>
       ) : (
         <div className="report-list">
@@ -142,16 +148,28 @@ export function ReportQueue() {
               <div className="report-heading">
                 <div>
                   <p className="eyebrow">
-                    {report.category.replaceAll('_', ' ')}
+                    {
+                      reportCategories.find(
+                        ([value]) => value === report.category
+                      )?.[1]
+                    }
                   </p>
-                  <h2>{report.share.kind} share</h2>
+                  <h2>
+                    {report.share.kind === 'NOTE' ? 'Note' : 'Secret'} share
+                  </h2>
                 </div>
-                <span className="status-pill">{report.share.state}</span>
+                <span className="status-pill">
+                  {shareStateLabels[report.share.state]}
+                </span>
               </div>
-              <dl className="status-list">
+              <dl className="status-list access-summary">
                 <div>
                   <dt>Reported</dt>
-                  <dd>{new Date(report.createdAt).toLocaleString()}</dd>
+                  <dd>
+                    <time dateTime={report.createdAt}>
+                      {new Date(report.createdAt).toLocaleString()}
+                    </time>
+                  </dd>
                 </div>
                 <div>
                   <dt>Views</dt>
@@ -161,7 +179,11 @@ export function ReportQueue() {
                 </div>
                 <div>
                   <dt>Expires</dt>
-                  <dd>{new Date(report.share.expiresAt).toLocaleString()}</dd>
+                  <dd>
+                    <time dateTime={report.share.expiresAt}>
+                      {new Date(report.share.expiresAt).toLocaleString()}
+                    </time>
+                  </dd>
                 </div>
               </dl>
 
