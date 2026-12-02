@@ -64,9 +64,11 @@ export default async function ShareDetailPage({
         <h1>
           {share.content.kind === 'SECRET'
             ? 'Secret'
-            : share.content.deletedAt
-              ? 'Deleted Note'
-              : share.contentVersion.title || 'Private note'}
+            : share.content.kind === 'LINK'
+              ? share.contentVersion.title || 'Controlled link'
+              : share.content.deletedAt
+                ? 'Deleted Note'
+                : share.contentVersion.title || 'Private note'}
         </h1>
         <dl className="share-detail-list access-summary">
           <div>

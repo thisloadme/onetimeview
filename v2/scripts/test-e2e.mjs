@@ -49,6 +49,7 @@ const env = {
     process.env.SESSION_SECRET ||
     'integration-test-session-secret-32-bytes-minimum',
   ABUSE_OPERATOR_EMAILS: 'otv-e2e-operator@example.test',
+  OTV_ENABLE_LINK_SHARING: 'true',
   SMTP_HOST: process.env.OTV_TEST_SMTP_HOST || '127.0.0.1',
   SMTP_PORT: process.env.OTV_TEST_SMTP_PORT || '1026',
   SMTP_SECURE: 'false',

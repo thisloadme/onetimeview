@@ -911,6 +911,10 @@ h1 {
 .viewer-card :is(.markdown-content, .revealed-note) {
   margin-block-start: 24px;
 }
+
+.destination-host {
+  overflow-wrap: anywhere;
+}
 .viewer-loading {
   margin: 0;
   color: var(--muted);
@@ -972,6 +976,52 @@ h1 {
 }
 .button.danger-button:not(:disabled):hover {
   background: color-mix(in srgb, var(--danger) 90%, var(--on-primary));
+}
+.delete-note-dialog {
+  margin: auto;
+  width: min(100% - 32px, 420px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  padding: clamp(16px, 5vw, 24px);
+  color: var(--text);
+}
+.delete-note-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+.delete-note-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.delete-note-dialog h2 + p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.delete-note-dialog .error-message {
+  margin: 16px 0 0;
+}
+.delete-note-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+.delete-note-dialog .delete-note-cancel {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.delete-note-dialog .delete-note-cancel:not(:disabled):hover {
+  background: var(--background);
+}
+.delete-note-dialog .button[aria-disabled='true'] {
+  cursor: wait;
+  opacity: 0.65;
 }
 .dashboard-page {
   min-height: 100svh;
@@ -1141,6 +1191,9 @@ h1 {
 }
 .share-list {
   border-top: 1px solid var(--border);
+}
+.share-filter-toggle {
+  display: none;
 }
 .share-filters {
   display: grid;
@@ -1519,6 +1572,34 @@ h1 {
 @media (max-width: 640px) {
   .settings-forms {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 639px) {
+  .share-filter-toggle {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: var(--surface);
+    padding-inline: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .share-filter-toggle:hover {
+    background: var(--background);
+  }
+  .share-filter-count {
+    border-inline-start: 1px solid var(--border);
+    padding-inline-start: 8px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .share-filter-toggle[aria-expanded='false'] + .share-filters {
+    display: none;
   }
 }
 @media (max-width: 420px) {

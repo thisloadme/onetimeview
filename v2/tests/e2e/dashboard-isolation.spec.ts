@@ -118,6 +118,111 @@ test.beforeAll(async () => {
   await seedOwner('Beta')
 })
 
+test('controlled Link warns before redirect and reuses its final view', async ({
+  browser,
+  baseURL
+}) => {
+  const creator = await browser.newContext()
+  const sender = await creator.newPage()
+  const destination = 'https://destination.example.test/private?access=fixture'
+  const password = 'link-test-password'
+  await sender.goto('/new')
+  await sender.getByLabel('Content type').selectOption('LINK')
+  await sender.getByLabel('Destination URL').fill(destination)
+  await sender.getByLabel('Redirect session limit').selectOption('1')
+  await sender.getByLabel('Password').fill(password)
+  const published = sender.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/shares'
+  )
+  await sender.getByRole('button', { name: 'Create link' }).click()
+  const publication = await published
+  expect(publication.ok()).toBeTruthy()
+  const { shareUrl } = await publication.json()
+  const token = new URL(shareUrl).pathname.split('/').at(-1)!
+  const { value } = (await creator.cookies(baseURL)).find(
+    (cookie) => cookie.name === 'otv-guest'
+  )!
+  const tokenDigest = digest(token)
+  createdGuestShares.push({ tokenDigest, guestBucketDigest: digest(value) })
+
+  const views = async () =>
+    (
+      await pool.query<{ viewsUsed: number }>(
+        'SELECT "viewsUsed" FROM "ShareLink" WHERE "tokenDigest" = $1',
+        [tokenDigest]
+      )
+    ).rows[0].viewsUsed
+  const recipient = await browser.newContext({
+    viewport: { width: 320, height: 720 },
+    reducedMotion: 'reduce'
+  })
+  const viewer = await recipient.newPage()
+  await viewer.route(destination, async (route) => {
+    expect(await route.request().headerValue('referer')).toBeNull()
+    await route.fulfill({
+      contentType: 'text/plain',
+      body: 'Destination fixture'
+    })
+  })
+  const metadata = viewer.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === `/api/view/${token}` &&
+      response.request().method() === 'GET'
+  )
+  await viewer.goto(shareUrl)
+  const metadataResponse = await metadata
+  expect(await metadataResponse.json()).toEqual({
+    kind: 'LINK',
+    destinationHost: 'destination.example.test',
+    requiresPassword: true,
+    resumeSession: false
+  })
+  await expect(
+    viewer.getByText('destination.example.test', { exact: true })
+  ).toBeVisible()
+  expect(await views()).toBe(0)
+
+  await viewer.getByLabel('Password').fill('incorrect')
+  await viewer.getByRole('button', { name: 'Continue to site' }).press('Enter')
+  await expect(viewer.locator('main').getByRole('alert')).toHaveText(
+    'The password is incorrect.'
+  )
+  expect(await views()).toBe(0)
+
+  await viewer.getByLabel('Password').fill(password)
+  await viewer.getByRole('button', { name: 'Continue to site' }).press('Enter')
+  await expect(viewer).toHaveURL(destination)
+  expect(await views()).toBe(1)
+
+  await viewer.goto(shareUrl)
+  await expect(
+    viewer.getByRole('heading', { name: 'Continue to an external site?' })
+  ).toBeVisible()
+  await expect(viewer.getByLabel('Password')).toHaveCount(0)
+  await viewer.getByRole('button', { name: 'Continue to site' }).press('Enter')
+  await expect(viewer).toHaveURL(destination)
+  expect(await views()).toBe(1)
+
+  const outsider = await browser.newContext()
+  const denied = await outsider.newPage()
+  await denied.goto(shareUrl)
+  await expect(
+    denied.getByRole('heading', { name: 'Link unavailable' })
+  ).toBeVisible()
+
+  const managementUrl = await sender.getByLabel('Management link').inputValue()
+  await sender.goto(managementUrl)
+  await sender.getByRole('button', { name: 'Revoke access' }).click()
+  await expect(sender.getByText('Revoked', { exact: true })).toBeVisible()
+  await viewer.goto(shareUrl)
+  await expect(
+    viewer.getByRole('heading', { name: 'Link unavailable' })
+  ).toBeVisible()
+  await outsider.close()
+  await recipient.close()
+  await creator.close()
+})
+
 test.afterAll(async () => {
   if (fixtures.length || createdGuestShares.length) {
     const client = await pool.connect()
@@ -358,10 +463,11 @@ test('guest Note reveals once, resumes, then deletes through its management link
     managerPage.getByRole('heading', { name: 'Manage access' })
   ).toBeVisible()
   await managerPage.getByRole('button', { name: 'Delete Note' }).click()
-  await expect(
-    managerPage.locator('[aria-label="Confirm Note deletion"]')
-  ).toContainText('This blocks the Note now.')
-  await managerPage.getByRole('button', { name: 'Confirm delete Note' }).click()
+  const managerDeleteDialog = managerPage.getByRole('alertdialog', {
+    name: 'Delete Note?'
+  })
+  await expect(managerDeleteDialog).toContainText('immediately blocks access')
+  await managerDeleteDialog.getByRole('button', { name: 'Delete Note' }).click()
   await expect(
     managerPage.getByText('Deletion pending', { exact: true })
   ).toBeVisible()
@@ -1048,11 +1154,43 @@ test("dashboard login redirects guests and isolates each owner's shares", async 
     await expect(page.locator('.share-count')).toHaveText('1 share')
     await expect(page.getByText(owner.title, { exact: true })).toBeVisible()
     await expect(page.getByText(other.title, { exact: true })).toHaveCount(0)
+    const search = page.getByRole('searchbox', { name: 'Search Note titles' })
+    if (owner === beta) {
+      const showFilters = page.getByRole('button', { name: 'Show filters' })
+      const hideFilters = page.getByRole('button', { name: 'Hide filters' })
+      await expect(search).toBeHidden()
+      await showFilters.focus()
+      await page.keyboard.press('Enter')
+      await expect(hideFilters).toHaveAttribute('aria-expanded', 'true')
+      await search.fill(owner.title)
+      await hideFilters.click()
+      await expect(search).toBeHidden()
+      await showFilters.click()
+      await expect(search).toHaveValue(owner.title)
+      await page.getByRole('button', { name: 'Apply filters' }).click()
+      await expect(
+        showFilters.getByText('1 active', { exact: true })
+      ).toBeVisible()
+      await expect(search).toBeHidden()
+      await expect(page.locator('.share-count')).toHaveText('1 share')
+
+      await page.goto('/dashboard?from=invalid')
+      await expect(hideFilters).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.getByRole('alert')).toContainText('Enter valid dates')
+      await page.goto('/dashboard')
+    } else {
+      await expect(search).toBeVisible()
+      await expect(
+        page.getByRole('button', { name: 'Show filters' })
+      ).toBeHidden()
+    }
     const shareRow = page.locator('.share-row')
     const actionLabels = ['Replace link', 'Revoke access', 'Delete Note']
     for (const label of actionLabels) {
       const action = shareRow.getByRole('button', { name: label, exact: true })
-      const tooltip = shareRow.getByText(label, { exact: true })
+      const tooltip = shareRow
+        .locator('.share-action-tooltip')
+        .filter({ hasText: label })
       await expect(action.locator('svg')).toBeVisible()
       await action.hover()
       await expect(tooltip).toBeVisible()
@@ -1083,11 +1221,20 @@ test("dashboard login redirects guests and isolates each owner's shares", async 
       expect(operatorApiStatus).toBe(404)
     }
     if (owner === alpha) {
-      await page.getByRole('button', { name: 'Delete Note' }).click()
+      const deleteButton = page.getByRole('button', { name: 'Delete Note' })
+      const deleteDialog = page.getByRole('alertdialog', {
+        name: 'Delete Note?'
+      })
+      await deleteButton.focus()
+      await page.keyboard.press('Enter')
       await expect(
-        page.locator('[aria-label="Confirm Note deletion"]')
-      ).toContainText('This blocks the Note now.')
-      await page.getByRole('button', { name: 'Confirm delete' }).click()
+        deleteDialog.getByRole('button', { name: 'Cancel' })
+      ).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(deleteDialog).toBeHidden()
+      await expect(deleteButton).toBeFocused()
+      await page.keyboard.press('Enter')
+      await deleteDialog.getByRole('button', { name: 'Delete Note' }).click()
       const deletedShare = page.locator('.share-row').filter({
         hasText: 'Deleted Note'
       })

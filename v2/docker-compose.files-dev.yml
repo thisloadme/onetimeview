@@ -1,0 +1,23 @@
+services:
+  object-storage:
+    image: chrislusf/seaweedfs:4.56
+    command: ['mini', '-dir=/data']
+    environment:
+      AWS_ACCESS_KEY_ID: ${OTV_FILE_S3_ACCESS_KEY:?Set the development S3 access key}
+      AWS_SECRET_ACCESS_KEY: ${OTV_FILE_S3_SECRET_KEY:?Set the development S3 secret key}
+      S3_BUCKET: onetimeview-files
+    ports:
+      - '127.0.0.1:8333:8333'
+    volumes:
+      - file-objects:/data
+
+  scanner:
+    image: clamav/clamav:1.4@sha256:55e069d518bf0306ed598f1b8a3c686ec48dfa58361af2515ecc95df1ae0e9a8
+    ports:
+      - '127.0.0.1:3310:3310'
+    volumes:
+      - scanner-signatures:/var/lib/clamav
+
+volumes:
+  file-objects:
+  scanner-signatures:

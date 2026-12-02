@@ -1,6 +1,6 @@
 # OneTimeView — UI/UX & Design System
 
-Version 1.0 | Status: proposed | Default UI language: English
+Version 1.0 | Status: accepted | Default UI language: English
 
 ## 1. Direction
 

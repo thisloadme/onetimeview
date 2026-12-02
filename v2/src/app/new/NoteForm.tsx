@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { MarkdownRenderer } from '@/app/components/MarkdownRenderer'
+import { destinationMaxLength, parseDestination } from '@/lib/destination'
 import { NoteEditor } from './NoteEditor'
 
 type CreatedShare = {
@@ -10,7 +11,7 @@ type CreatedShare = {
   expiresAt: string
   maxViews: number
   passwordProtected: boolean
-  kind: 'NOTE' | 'SECRET'
+  kind: 'NOTE' | 'SECRET' | 'LINK'
 }
 
 type NoteLimits = {
@@ -38,7 +39,11 @@ function encodeBase64Url(bytes: Uint8Array) {
     .replace(/=+$/g, '')
 }
 
-export function NoteForm() {
+export function NoteForm({
+  linkSharingEnabled
+}: {
+  linkSharingEnabled: boolean
+}) {
   const [pending, setPending] = useState(false)
   const [sessionReady, setSessionReady] = useState(false)
   const [error, setError] = useState('')
@@ -47,8 +52,9 @@ export function NoteForm() {
   const [copyFailed, setCopyFailed] = useState(false)
   const shareUrlRef = useRef<HTMLInputElement>(null)
   const publishAttemptRef = useRef<PendingPublishAttempt | null>(null)
-  const [kind, setKind] = useState<'NOTE' | 'SECRET'>('NOTE')
+  const [kind, setKind] = useState<CreatedShare['kind']>('NOTE')
   const [draftContent, setDraftContent] = useState('')
+  const [destination, setDestination] = useState('')
   const [preview, setPreview] = useState(false)
   const [limits, setLimits] = useState<NoteLimits>({
     maxViews: 5,
@@ -102,14 +108,14 @@ export function NoteForm() {
   }, [])
 
   useEffect(() => {
-    if (!draftContent || created) return
+    if ((!draftContent && !destination) || created) return
     const warnBeforeLeave = (event: BeforeUnloadEvent) => {
       event.preventDefault()
       event.returnValue = ''
     }
     window.addEventListener('beforeunload', warnBeforeLeave)
     return () => window.removeEventListener('beforeunload', warnBeforeLeave)
-  }, [created, draftContent])
+  }, [created, destination, draftContent])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -119,7 +125,9 @@ export function NoteForm() {
 
     const form = new FormData(formElement)
     try {
-      const content = draftContent
+      const content = kind === 'LINK' ? destination : draftContent
+      if (kind === 'LINK' && !parseDestination(content))
+        throw new Error('Enter a valid HTTP or HTTPS destination.')
       if (content.length === 0 || (kind === 'NOTE' && content.trim() === '')) {
         throw new Error('Enter text before creating the link.')
       }
@@ -169,7 +177,7 @@ export function NoteForm() {
           }
         } else {
           body = {
-            kind: 'NOTE',
+            kind,
             title,
             content,
             maxViews,
@@ -212,6 +220,7 @@ export function NoteForm() {
       })
       publishAttemptRef.current = null
       setDraftContent('')
+      setDestination('')
       formElement.reset()
     } catch (caught) {
       setError(
@@ -331,13 +340,14 @@ export function NoteForm() {
           name="kind"
           value={kind}
           onChange={(event) =>
-            setKind(event.target.value === 'SECRET' ? 'SECRET' : 'NOTE')
+            setKind(event.target.value as CreatedShare['kind'])
           }
         >
           <option value="NOTE">Note</option>
           <option value="SECRET">Secret</option>
+          {linkSharingEnabled && <option value="LINK">Link</option>}
         </select>
-        {kind === 'NOTE' && (
+        {kind !== 'SECRET' && (
           <>
             <label className="field-label" htmlFor="title">
               Title <span className="optional">Optional</span>
@@ -351,7 +361,11 @@ export function NoteForm() {
           </>
         )}
         <label className="field-label" htmlFor="content">
-          {kind === 'SECRET' ? 'Secret text' : 'Note'}
+          {
+            { NOTE: 'Note', SECRET: 'Secret text', LINK: 'Destination URL' }[
+              kind
+            ]
+          }
         </label>
         {kind === 'NOTE' && (
           <div
@@ -391,6 +405,17 @@ export function NoteForm() {
             onChange={setDraftContent}
             disabled={pending}
           />
+        ) : kind === 'LINK' ? (
+          <input
+            className="text-input"
+            id="content"
+            type="url"
+            required
+            maxLength={destinationMaxLength}
+            value={destination}
+            onChange={(event) => setDestination(event.target.value)}
+            aria-describedby="content-help"
+          />
         ) : (
           <textarea
             className="text-input note-input"
@@ -403,9 +428,14 @@ export function NoteForm() {
           />
         )}
         <p className="field-help" id="content-help">
-          {kind === 'SECRET'
-            ? 'Up to 64 KiB. Your browser encrypts this text before it is sent.'
-            : 'Up to 64 KiB. Rich text converts to Markdown. Use Markdown source to preserve syntax outside the visual editor.'}
+          {
+            {
+              SECRET:
+                'Up to 64 KiB. Your browser encrypts this text before it is sent.',
+              NOTE: 'Up to 64 KiB. Rich text converts to Markdown. Use Markdown source to preserve syntax outside the visual editor.',
+              LINK: 'Recipients see the destination host before they continue. They can copy the destination and visit it directly.'
+            }[kind]
+          }
         </p>
       </div>
       <section className="create-policy-pane" aria-labelledby="access-settings">
@@ -416,11 +446,11 @@ export function NoteForm() {
             {secretPolicy.expiresInHours} hour
           </p>
         )}
-        {kind === 'NOTE' && (
+        {kind !== 'SECRET' && (
           <div className="settings-row">
             <div>
               <label className="field-label" htmlFor="maxViews">
-                View limit
+                {kind === 'LINK' ? 'Redirect session limit' : 'View limit'}
               </label>
               <select
                 className="text-input"
@@ -466,7 +496,7 @@ export function NoteForm() {
             </div>
           </div>
         )}
-        {kind === 'NOTE' && limits.monthlySharesLimit !== null && (
+        {kind !== 'SECRET' && limits.monthlySharesLimit !== null && (
           <p className="field-help" role="status">
             {Math.max(
               0,
@@ -475,7 +505,7 @@ export function NoteForm() {
             of {limits.monthlySharesLimit} shares left this month.
           </p>
         )}
-        {kind === 'NOTE' && (
+        {kind !== 'SECRET' && (
           <>
             <label className="field-label" htmlFor="password">
               Password{' '}

@@ -2,12 +2,14 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { DeleteNoteDialog } from '@/app/components/DeleteNoteDialog'
 
 function ShareActionButton({
   label,
   children,
   disabled,
   expanded,
+  opensDialog,
   danger = false,
   onClick
 }: {
@@ -15,6 +17,7 @@ function ShareActionButton({
   children: ReactNode
   disabled: boolean
   expanded?: boolean
+  opensDialog?: boolean
   danger?: boolean
   onClick: () => void
 }) {
@@ -27,6 +30,7 @@ function ShareActionButton({
     >
       <button
         aria-expanded={expanded}
+        aria-haspopup={opensDialog ? 'dialog' : undefined}
         aria-label={label}
         className={
           danger ? 'share-action-button is-danger' : 'share-action-button'
@@ -197,8 +201,11 @@ export function ShareActions({
         {isNote && !['DELETION_PENDING', 'UNAVAILABLE'].includes(status) && (
           <ShareActionButton
             label="Delete Note"
-            onClick={() => setConfirmDelete(!confirmDelete)}
-            expanded={confirmDelete}
+            onClick={() => {
+              setError('')
+              setConfirmDelete(true)
+            }}
+            opensDialog
             disabled={pending}
             danger
           >
@@ -263,26 +270,19 @@ export function ShareActions({
           </button>
         </div>
       )}
-      {isNote &&
-        !['DELETION_PENDING', 'UNAVAILABLE'].includes(status) &&
-        confirmDelete && (
-          <div className="inline-confirm" aria-label="Confirm Note deletion">
-            <span>
-              This blocks the Note now. Purge follows retention policy.
-            </span>
-            <button type="button" onClick={deleteNote} disabled={pending}>
-              {pending ? 'Deleting…' : 'Confirm delete'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(false)}
-              disabled={pending}
-            >
-              Cancel
-            </button>
-          </div>
-        )}
-      {error && (
+      {isNote && !['DELETION_PENDING', 'UNAVAILABLE'].includes(status) && (
+        <DeleteNoteDialog
+          open={confirmDelete}
+          pending={pending}
+          error={confirmDelete ? error : ''}
+          onCancel={() => {
+            setConfirmDelete(false)
+            setError('')
+          }}
+          onConfirm={deleteNote}
+        />
+      )}
+      {error && !confirmDelete && (
         <span role="alert">
           {error}
           {replacementOutcomeUnknown && (

@@ -9,7 +9,7 @@ type Report = {
   createdAt: string
   share: {
     state: 'ACTIVE' | 'REVOKED' | 'DESTROYED'
-    kind: 'NOTE' | 'SECRET'
+    kind: 'NOTE' | 'SECRET' | 'LINK'
     viewsUsed: number
     maxViews: number
     expiresAt: string
@@ -155,7 +155,12 @@ export function ReportQueue() {
                     }
                   </p>
                   <h2>
-                    {report.share.kind === 'NOTE' ? 'Note' : 'Secret'} share
+                    {
+                      { NOTE: 'Note', SECRET: 'Secret', LINK: 'Link' }[
+                        report.share.kind
+                      ]
+                    }{' '}
+                    share
                   </h2>
                 </div>
                 <span className="status-pill">

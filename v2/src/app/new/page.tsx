@@ -26,7 +26,9 @@ export default async function NewSharePage() {
           <ThemeControl />
         </div>
       </header>
-      <NoteForm />
+      <NoteForm
+        linkSharingEnabled={process.env.OTV_ENABLE_LINK_SHARING === 'true'}
+      />
     </main>
   )
 }

@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { BrandLink } from '@/app/components/BrandLink'
+import { DeleteNoteDialog } from '@/app/components/DeleteNoteDialog'
 
 type ShareStatus = {
   status: string
   viewsUsed: number
   maxViews: number
   expiresAt: string
-  kind: 'NOTE' | 'SECRET'
+  kind: 'NOTE' | 'SECRET' | 'LINK'
   canDelete: boolean
 }
 
@@ -154,46 +155,36 @@ export function Manager({ token }: { token: string }) {
                   sessions.
                 </p>
               )}
-              {share.canDelete &&
-                (confirmDelete ? (
-                  <div
-                    className="inline-confirm"
-                    aria-label="Confirm Note deletion"
-                  >
-                    <p>
-                      This blocks the Note now. Purge follows retention policy.
-                    </p>
-                    <button
-                      className="button danger-button"
-                      type="button"
-                      onClick={deleteNote}
-                      disabled={saving}
-                    >
-                      {saving ? 'Deleting…' : 'Confirm delete Note'}
-                    </button>
-                    <button
-                      className="text-button"
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      disabled={saving}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
+              {share.canDelete && (
+                <>
                   <button
                     className="text-button danger-text-button"
                     type="button"
-                    onClick={() => setConfirmDelete(true)}
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setError('')
+                      setConfirmDelete(true)
+                    }}
                     disabled={saving}
                   >
                     Delete Note
                   </button>
-                ))}
+                  <DeleteNoteDialog
+                    open={confirmDelete}
+                    pending={saving}
+                    error={confirmDelete ? error : ''}
+                    onCancel={() => {
+                      setConfirmDelete(false)
+                      setError('')
+                    }}
+                    onConfirm={deleteNote}
+                  />
+                </>
+              )}
             </>
           )
         )}
-        {error && share && (
+        {error && share && !confirmDelete && (
           <p className="error-message" role="alert">
             {error}
           </p>

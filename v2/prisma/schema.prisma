@@ -14,6 +14,7 @@ enum MembershipRole {
 enum ContentKind {
   NOTE
   SECRET
+  LINK
 }
 
 enum ShareState {

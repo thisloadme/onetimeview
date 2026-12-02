@@ -1,6 +1,6 @@
 # OneTimeView — Product Requirements Document
 
-Version 1.0 | Status: proposed | Market: global | Default locale: en
+Version 1.0 | Status: accepted | Market: global | Default locale: en
 
 ## 1. Vision
 

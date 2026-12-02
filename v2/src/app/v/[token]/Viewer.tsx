@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { BrandLink } from '@/app/components/BrandLink'
 import { MarkdownRenderer } from '@/app/components/MarkdownRenderer'
+import { parseDestination } from '@/lib/destination'
 import { ReportLinkForm } from './ReportLinkForm'
 
 type RevealedNote = {
@@ -27,7 +28,8 @@ export function Viewer({ token }: { token: string }) {
   const [loading, setLoading] = useState(true)
   const [revealing, setRevealing] = useState(false)
   const [requiresPassword, setRequiresPassword] = useState(false)
-  const [kind, setKind] = useState<'NOTE' | 'SECRET'>('NOTE')
+  const [kind, setKind] = useState<'NOTE' | 'SECRET' | 'LINK'>('NOTE')
+  const [destinationHost, setDestinationHost] = useState('')
   const [missingKey, setMissingKey] = useState(false)
   const [accessEnded, setAccessEnded] = useState(false)
   const [bootstrapFailed, setBootstrapFailed] = useState(false)
@@ -107,8 +109,12 @@ export function Viewer({ token }: { token: string }) {
         if (!response.ok)
           throw new Error(result.message || 'This link is no longer available.')
         if (!active) return
-        setRequiresPassword(result.requiresPassword)
+        setRequiresPassword(result.requiresPassword && !result.resumeSession)
         setKind(result.kind)
+        if (result.kind === 'LINK') {
+          setDestinationHost(result.destinationHost)
+          return
+        }
         if (
           result.kind === 'SECRET' &&
           !window.location.hash.startsWith('#key=')
@@ -197,8 +203,21 @@ export function Viewer({ token }: { token: string }) {
         body: JSON.stringify({ idempotencyKey, password })
       })
       const result = await response.json()
+      if (kind === 'LINK' && response.status === 401) setRequiresPassword(true)
       if (!response.ok)
         throw new Error(result.message || 'This link is no longer available.')
+      if (kind === 'LINK') {
+        const destination = parseDestination(result.body)
+        if (
+          result.kind !== 'LINK' ||
+          !destination ||
+          destination.host !== destinationHost ||
+          hasExpired(result.expiresAt)
+        )
+          throw new Error('This link is no longer available.')
+        window.location.assign(destination.href)
+        return
+      }
       await receiveContent(result)
       setPassword('')
     } catch (caught) {
@@ -274,11 +293,25 @@ export function Viewer({ token }: { token: string }) {
           </>
         ) : (
           <>
-            <h1>A private item has been shared with you.</h1>
+            <h1>
+              {kind === 'LINK'
+                ? 'Continue to an external site?'
+                : 'A private item has been shared with you.'}
+            </h1>
+            {kind === 'LINK' && (
+              <p className="access-summary destination-host">
+                Destination <strong>{destinationHost}</strong>
+              </p>
+            )}
             <p className="form-intro">
-              {kind === 'SECRET'
-                ? 'Revealing the secret uses one view. Refreshing this page in the same browser reuses that view.'
-                : 'Revealing the note uses one view. Refreshing this page in the same browser reuses that view.'}
+              {
+                {
+                  LINK: 'Continue only if you trust this destination. The first authorized redirect uses one view.',
+                  SECRET:
+                    'Revealing the secret uses one view. Refreshing this page in the same browser reuses that view.',
+                  NOTE: 'Revealing the note uses one view. Refreshing this page in the same browser reuses that view.'
+                }[kind]
+              }
             </p>
             <form onSubmit={reveal}>
               {requiresPassword && (
@@ -307,11 +340,15 @@ export function Viewer({ token }: { token: string }) {
                 type="submit"
                 disabled={revealing}
               >
-                {revealing
-                  ? 'Revealing…'
-                  : kind === 'SECRET'
-                    ? 'Reveal secret'
-                    : 'Reveal note'}
+                {kind === 'LINK'
+                  ? revealing
+                    ? 'Checking access…'
+                    : 'Continue to site'
+                  : revealing
+                    ? 'Revealing…'
+                    : kind === 'SECRET'
+                      ? 'Reveal secret'
+                      : 'Reveal note'}
               </button>
             </form>
           </>

@@ -1,6 +1,6 @@
 # OneTimeView — Agent Engineering Instructions
 
-Version: 1.0 | Status: proposed baseline | Product language: English
+Version: 1.0 | Status: accepted baseline | Product language: English
 
 ## 1. Mission and authority
 

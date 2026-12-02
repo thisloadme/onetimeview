@@ -12,6 +12,7 @@ import {
 } from '@/lib/usage-counter'
 import { SignOutButton } from './SignOutButton'
 import { ShareActions } from './ShareActions'
+import { ShareFilters } from './ShareFilters'
 import { VerificationNotice } from './VerificationNotice'
 
 export const dynamic = 'force-dynamic'
@@ -79,7 +80,7 @@ export default async function DashboardPage({
 }) {
   const params = await searchParams
   const search = readParam(params.search).trim().slice(0, 100)
-  const kind = ['NOTE', 'SECRET'].includes(readParam(params.type))
+  const kind = ['NOTE', 'SECRET', 'LINK'].includes(readParam(params.type))
     ? readParam(params.type)
     : ''
   const requestedStatus = readParam(params.status)
@@ -94,6 +95,13 @@ export default async function DashboardPage({
     (requestedCreatedFrom !== '' && !createdFrom) ||
     (requestedCreatedThrough !== '' && !createdThrough) ||
     Boolean(createdFrom && createdThrough && createdFrom > createdThrough)
+  const activeFilterCount = [
+    search,
+    kind,
+    status,
+    requestedCreatedFrom,
+    requestedCreatedThrough
+  ].filter(Boolean).length
   const requestedPage = Number.parseInt(readParam(params.page), 10)
   const requestedPageNumber = Number.isFinite(requestedPage)
     ? Math.max(1, requestedPage)
@@ -296,7 +304,10 @@ export default async function DashboardPage({
             <strong>{expiringShares}</strong>
           </article>
         </section>
-        <form className="share-filters" method="get">
+        <ShareFilters
+          activeCount={activeFilterCount}
+          hasDateError={invalidDateFilter}
+        >
           <div>
             <label className="field-label" htmlFor="share-search">
               Search Note titles
@@ -323,6 +334,10 @@ export default async function DashboardPage({
               <option value="">All types</option>
               <option value="NOTE">Notes</option>
               <option value="SECRET">Secrets</option>
+              {(kind === 'LINK' ||
+                process.env.OTV_ENABLE_LINK_SHARING === 'true') && (
+                <option value="LINK">Links</option>
+              )}
             </select>
           </div>
           <div>
@@ -375,24 +390,16 @@ export default async function DashboardPage({
           <button className="button filter-button" type="submit">
             Apply filters
           </button>
-          {(search ||
-            kind ||
-            status ||
-            requestedCreatedFrom ||
-            requestedCreatedThrough) && (
+          {activeFilterCount > 0 && (
             <Link className="text-link filter-clear" href="/dashboard">
               Clear filters
             </Link>
           )}
-        </form>
+        </ShareFilters>
 
         {totalCount === 0 ? (
           <div className="empty-state">
-            {search ||
-            kind ||
-            status ||
-            requestedCreatedFrom ||
-            requestedCreatedThrough ? (
+            {activeFilterCount > 0 ? (
               <>
                 <h2>No matching shares</h2>
                 <p>Change the filters or clear them to see all shares.</p>
@@ -422,9 +429,11 @@ export default async function DashboardPage({
                       >
                         {share.content.kind === 'SECRET'
                           ? 'Secret'
-                          : share.content.deletedAt
-                            ? 'Deleted Note'
-                            : share.contentVersion.title || 'Private note'}
+                          : share.content.kind === 'LINK'
+                            ? share.contentVersion.title || 'Controlled link'
+                            : share.content.deletedAt
+                              ? 'Deleted Note'
+                              : share.contentVersion.title || 'Private note'}
                       </Link>
                     </strong>
                     <p className="access-summary">

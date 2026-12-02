@@ -18,7 +18,7 @@ export async function purgeExpiredContentBatch() {
         JOIN "AccessPolicy" AS policy ON policy."id" = share."policyId"
         WHERE share."contentId" = content."id"
           AND CASE
-            WHEN content."kind" = 'NOTE'::"ContentKind" THEN
+            WHEN content."kind" <> 'SECRET'::"ContentKind" THEN
               COALESCE(content."deletedAt", policy."expiresAt") > CURRENT_TIMESTAMP - CASE
                 WHEN EXISTS (
                   SELECT 1 FROM "Membership" AS membership

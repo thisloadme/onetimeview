@@ -13,8 +13,14 @@ import {
   FREE_MONTHLY_SHARE_LIMIT
 } from '@/lib/usage-counter'
 import { markdownError } from '@/lib/markdown'
+import { parseDestination } from '@/lib/destination'
 
 const scrypt = promisify(scryptCallback)
+const accessSettings = {
+  maxViews: z.coerce.number().int().min(1).max(10).default(3),
+  expiresInHours: z.coerce.number().int().min(1).max(168).default(24),
+  password: z.string().max(128).optional().default('')
+}
 
 const noteInputSchema = z
   .object({
@@ -32,11 +38,26 @@ const noteInputSchema = z
         const error = markdownError(value)
         if (error) context.addIssue({ code: 'custom', message: error })
       }),
-    maxViews: z.coerce.number().int().min(1).max(10).default(3),
-    expiresInHours: z.coerce.number().int().min(1).max(168).default(24),
-    password: z.string().max(128).optional().default('')
+    ...accessSettings
   })
   .strict()
+
+const linkInputSchema = z.strictObject({
+  kind: z.literal('LINK'),
+  title: z.string().trim().max(200).default(''),
+  content: z.string().transform((value, context) => {
+    const url = parseDestination(value)
+    if (!url) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Enter an HTTP or HTTPS URL'
+      })
+      return z.NEVER
+    }
+    return url.href
+  }),
+  ...accessSettings
+})
 
 const secretInputSchema = z
   .object({
@@ -54,7 +75,8 @@ const secretInputSchema = z
 
 const inputSchema = z.discriminatedUnion('kind', [
   noteInputSchema,
-  secretInputSchema
+  secretInputSchema,
+  linkInputSchema
 ])
 
 type PublishResult =
@@ -65,7 +87,7 @@ type PublishResult =
       managementToken: string
       maxViews: number
       passwordProtected: boolean
-      kind: 'NOTE' | 'SECRET'
+      kind: 'NOTE' | 'SECRET' | 'LINK'
     }
   | { ok: false; reason: 'invalid-input' }
   | { ok: false; reason: 'policy-limit' }
@@ -126,6 +148,11 @@ export async function publishShare({
   const { workspaceId, guestCapability } = identity
   const parsed = inputSchema.safeParse(input)
   if (!parsed.success) return { ok: false, reason: 'invalid-input' }
+  if (
+    parsed.data.kind === 'LINK' &&
+    process.env.OTV_ENABLE_LINK_SHARING !== 'true'
+  )
+    return { ok: false, reason: 'invalid-input' }
   const idempotencyKey = suppliedIdempotencyKey
     ? decodeIdempotencyKey(suppliedIdempotencyKey)
     : null
@@ -133,16 +160,18 @@ export async function publishShare({
     return { ok: false, reason: 'invalid-idempotency-key' }
 
   const isSecret = parsed.data.kind === 'SECRET'
-  const noteInput = parsed.data.kind === 'NOTE' ? parsed.data : null
+  const plainInput = parsed.data.kind !== 'SECRET' ? parsed.data : null
   const secretInput = parsed.data.kind === 'SECRET' ? parsed.data : null
   if (
-    noteInput &&
-    (noteInput.maxViews > (workspaceId ? 10 : 5) ||
-      noteInput.expiresInHours > (workspaceId ? 168 : 24))
+    plainInput &&
+    (plainInput.maxViews > (workspaceId ? 10 : 5) ||
+      plainInput.expiresInHours > (workspaceId ? 168 : 24))
   )
     return { ok: false, reason: 'policy-limit' }
 
-  const passwordHash = noteInput ? await hashPassword(noteInput.password) : null
+  const passwordHash = plainInput
+    ? await hashPassword(plainInput.password)
+    : null
   if (passwordHash === undefined)
     return { ok: false, reason: 'invalid-password' }
 
@@ -272,14 +301,14 @@ export async function publishShare({
       const content = await transaction.content.create({
         data: {
           workspaceId: ownerWorkspaceId,
-          kind: isSecret ? 'SECRET' : 'NOTE'
+          kind: parsed.data.kind
         }
       })
       const version = await transaction.contentVersion.create({
         data: {
           contentId: content.id,
-          title: isSecret ? 'Secret' : noteInput!.title,
-          body: isSecret ? '' : noteInput!.content
+          title: plainInput?.title ?? 'Secret',
+          body: plainInput?.content ?? ''
         }
       })
       if (isSecret) {
@@ -291,7 +320,7 @@ export async function publishShare({
           }
         })
       }
-      const maxViews = isSecret ? 1 : noteInput!.maxViews
+      const maxViews = parsed.data.maxViews
       const policy = await transaction.accessPolicy.create({
         data: {
           maxViews,

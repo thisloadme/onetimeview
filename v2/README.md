@@ -46,6 +46,8 @@ The browser tests launch a local Next.js server on a free loopback port. They co
 
 The container listens on port 3000. Provide `DATABASE_URL`, `APP_ORIGIN`, `SESSION_SECRET`, and SMTP settings at runtime. Production migrations run as a separate release step. The container does not run migrations at startup.
 
+The application image includes ClamAV and an initial signature database. The standard server command starts ClamAV and FreshClam as the application user. The scanner listens on `/run/clamav/clamd.sock` inside the container. FreshClam updates signatures through `database.clamav.net`. To keep updated signatures across container replacements, mount a named volume at `/var/lib/clamav`. The upload workflow still needs to call the scanner.
+
 ## Scheduled purge
 
 The application image includes `scripts/purge.mjs`. Configure the hosting scheduler to run `node scripts/purge.mjs` every 15 minutes. Set `APP_ORIGIN` and `PURGE_JOB_SECRET` from the deployment secret manager. The secret must be separate from other credentials and contain at least 32 random bytes. Set `ABUSE_OPERATOR_EMAILS` to a comma-separated list of verified operator account emails. The runner accepts HTTPS origins; HTTP is allowed only for localhost during development. It refuses redirects and never prints the secret or response body. A successful run prints content, expired-session, expired-token, closed-rate-limit-window, and reviewed-report counts. A batch examines up to 200 content records and 500 records of each operational type, so a full batch is processed again at the next scheduled run. Reviewed reports and their audit record are deleted after 90 days; unreviewed reports remain queued.

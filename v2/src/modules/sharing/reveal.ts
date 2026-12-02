@@ -6,6 +6,7 @@ import {
 } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { claimAbuseSlot } from '@/lib/abuse-counter'
+import { parseDestination } from '@/lib/destination'
 
 const browserSessionTtlSeconds = 60 * 60 * 24
 
@@ -73,7 +74,8 @@ export async function getShareViewerState({
       policy: {
         select: { maxViews: true, expiresAt: true, passwordHash: true }
       },
-      content: { select: { kind: true, deletedAt: true, purgedAt: true } }
+      content: { select: { kind: true, deletedAt: true, purgedAt: true } },
+      contentVersionId: true
     }
   })
   const [databaseClock] = await prisma.$queryRaw<Array<{ now: Date }>>`
@@ -106,10 +108,20 @@ export async function getShareViewerState({
     (share.policy.expiresAt <= now || share.viewsUsed >= share.policy.maxViews)
   )
     return null
+  let destinationHost: string | undefined
+  if (share.content.kind === 'LINK') {
+    const version = await prisma.contentVersion.findUnique({
+      where: { id: share.contentVersionId },
+      select: { body: true }
+    })
+    destinationHost = parseDestination(version?.body ?? '')?.host
+    if (!destinationHost) return null
+  }
   return {
     kind: share.content.kind,
     requiresPassword: Boolean(share.policy.passwordHash),
-    resumeSession: Boolean(existingSession)
+    resumeSession: Boolean(existingSession),
+    ...(destinationHost && { destinationHost })
   }
 }
 

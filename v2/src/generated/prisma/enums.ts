@@ -18,7 +18,8 @@ export type MembershipRole = (typeof MembershipRole)[keyof typeof MembershipRole
 
 export const ContentKind = {
   NOTE: 'NOTE',
-  SECRET: 'SECRET'
+  SECRET: 'SECRET',
+  LINK: 'LINK'
 } as const
 
 export type ContentKind = (typeof ContentKind)[keyof typeof ContentKind]
